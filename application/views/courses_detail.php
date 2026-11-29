@@ -311,7 +311,7 @@
                         <?php if($has_entrolled): ?>
                             <a href="<?php echo site_url('courses/lecture/'.$course_detail->id); ?>" class="btn-primary-action">Resume Learning</a>
                         <?php else: ?>
-                            <a href="<?php echo site_url('auth/register'); ?>" class="btn-primary-action">Enroll for Free</a>
+                            <a href="<?php echo site_url('auth/register'); ?>" class="btn-primary-action"><i class="fa fa-user-plus" style="margin-right:8px;"></i>Enroll</a>
                         <?php endif; ?>
                         
                         <div class="text-left mt-3">
