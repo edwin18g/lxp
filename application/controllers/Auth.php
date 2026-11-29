@@ -693,44 +693,44 @@ class Auth extends Public_Controller
     // forgot password
     public function forgot_password()
     {
-        // setup page header data
         $this->set_title(lang('users_forgot'));
         $data = $this->includes;
 
         if ($this->ion_auth->logged_in()) {
-            // if user is logged in the redirect tot home page
-            redirect('', 'refresh');
+            redirect('');
         }
 
-        // setting validation rules by checking whether identity is username or email
-        $this->form_validation->set_rules('identity', $this->lang->line('forgot_password_validation_email_label'), 'required|valid_email');
+        $this->form_validation->set_rules('identity', $this->lang->line('forgot_password_validation_email_label'), 'trim|required|valid_email');
 
         if ($this->form_validation->run() == false) {
-            // load views
-            $data['content'] = $this->load->view('auth/forgot_password', NULL, TRUE);
+            $view = array(
+                'sent_to' => $this->session->flashdata('reset_sent_to'),
+                'error' => $this->session->flashdata('error'),
+            );
+            $data['content'] = $this->load->view('auth/forgot_password', $view, TRUE);
             $this->load->view($this->template, $data);
-        } else {
-            $identity = $this->ion_auth->where('email', $this->input->post('identity'))->users()->row();
-
-            if (empty($identity)) {
-                $this->ion_auth->set_error('forgot_password_email_not_found');
-
-                $this->session->set_flashdata('error', $this->ion_auth->errors());
-                redirect("auth/forgot_password", 'refresh');
-            }
-
-            // run the forgotten password method to email an activation code to the user
-            $forgotten = $this->ion_auth->forgotten_password($identity->email);
-
-            if ($forgotten) {
-                // if there were no errors
-                $this->session->set_flashdata('message', $this->ion_auth->messages());
-                redirect("auth/login", 'refresh'); //we should display a confirmation page here instead of the login page
-            } else {
-                $this->session->set_flashdata('error', $this->ion_auth->errors());
-                redirect("auth/forgot_password", 'refresh');
-            }
+            return;
         }
+
+        $email = $this->input->post('identity');
+        $identity = $this->ion_auth->where('email', $email)->users()->row();
+
+        if (empty($identity)) {
+            $this->session->set_flashdata('error', lang('forgot_password_email_not_found'));
+            redirect('auth/forgot_password');
+        }
+        if ((int) $identity->active !== 1) {
+            $this->session->set_flashdata('error', 'This account is not active. Please contact support.');
+            redirect('auth/forgot_password');
+        }
+
+        // Creates the reset code and emails the link
+        if ($this->ion_auth->forgotten_password($identity->email)) {
+            $this->session->set_flashdata('reset_sent_to', $identity->email);
+        } else {
+            $this->session->set_flashdata('error', strip_tags($this->ion_auth->errors()));
+        }
+        redirect('auth/forgot_password');
     }
 
     // reset password - final step for forgotten password
@@ -761,6 +761,8 @@ class Auth extends Public_Controller
                 );
                 $this->data['csrf'] = $this->_get_csrf_nonce();
                 $this->data['code'] = $code;
+                $this->data['error'] = $this->session->flashdata('error') ?: (validation_errors() ? strip_tags(validation_errors()) : '');
+                $this->data['min_len'] = (int) $this->config->item('min_password_length', 'ion_auth');
 
                 // load views
                 $data['content'] = $this->load->view('auth/reset_password', $this->data, TRUE);
@@ -781,19 +783,18 @@ class Auth extends Public_Controller
                     $change = $this->ion_auth->reset_password($identity, $this->input->post('new'));
 
                     if ($change) {
-                        // if the password was successfully changed
-                        $this->session->set_flashdata('message', $this->ion_auth->messages());
-                        redirect("auth/login", 'refresh');
+                        $this->session->set_flashdata('message', 'Your password has been changed. You can now log in.');
+                        redirect('auth/login');
                     } else {
-                        $this->session->set_flashdata('message', $this->ion_auth->errors());
-                        redirect('auth/reset_password/' . $code, 'refresh');
+                        $this->session->set_flashdata('error', strip_tags($this->ion_auth->errors()));
+                        redirect('auth/reset_password/' . $code);
                     }
                 }
             }
         } else {
-            // if the code is invalid then send them back to the forgot password page
-            $this->session->set_flashdata('message', $this->ion_auth->errors());
-            redirect("auth/forgot_password", 'refresh');
+            // if the code is invalid or expired, send them back to request a new link
+            $this->session->set_flashdata('error', 'This reset link is invalid or has expired. Please request a new one.');
+            redirect('auth/forgot_password');
         }
     }
 

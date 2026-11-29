@@ -419,7 +419,7 @@ $lang['forgot_password_submit_btn'] = 'Submit';
 $lang['forgot_password_validation_email_label'] = 'Email Address';
 $lang['forgot_password_identity_label'] = 'Identity';
 $lang['forgot_password_email_identity_label'] = 'Email';
-$lang['forgot_password_email_not_found'] = 'No record of that email address.';
+$lang['forgot_password_email_not_found'] = 'We couldn\'t find an account with that email address.';
 $lang['forgot_password_identity_not_found'] = 'No record of that username.';
 
 // Reset Password
@@ -442,8 +442,8 @@ $lang['account_creation_invalid_default_group'] = 'Invalid default group name se
 // Password
 $lang['password_change_successful'] = 'Password Successfully Changed';
 $lang['password_change_unsuccessful'] = 'Unable to Change Password';
-$lang['forgot_password_successful'] = 'Password Reset Email Sent';
-$lang['forgot_password_unsuccessful'] = 'Unable to email the Reset Password link';
+$lang['forgot_password_successful'] = 'Password reset email sent.';
+$lang['forgot_password_unsuccessful'] = 'We couldn\'t send the reset email right now. Please try again in a few minutes or contact support.';
 
 // Activation
 $lang['activate_successful'] = 'Account Activated';

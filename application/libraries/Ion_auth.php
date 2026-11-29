@@ -164,12 +164,23 @@ class Ion_auth
 			        // in case of smtp
 			        if($this->settings->smtp_server && $this->settings->smtp_username && $this->settings->smtp_password && $this->settings->smtp_port)
 			        {
-			            $config['protocol']     = 'smtp';
-			            $config['smtp_host']    = $this->settings->smtp_server;
-			            $config['smtp_user']    = $this->settings->smtp_username;
-			            $config['smtp_pass']    = $this->settings->smtp_password;
-			            $config['smtp_port']    = $this->settings->smtp_port;
-
+			            $port = (int) $this->settings->smtp_port;
+			            // Port 25 is blocked by most hosts and Gmail needs STARTTLS: use 587 instead
+			            if ($port === 25 && stripos($this->settings->smtp_server, 'gmail') !== FALSE)
+			                $port = 587;
+			            $config = array(
+			                'protocol'     => 'smtp',
+			                'smtp_host'    => $this->settings->smtp_server,
+			                'smtp_user'    => $this->settings->smtp_username,
+			                'smtp_pass'    => $this->settings->smtp_password,
+			                'smtp_port'    => $port,
+			                'smtp_timeout' => 15,
+			                'smtp_crypto'  => $port === 465 ? 'ssl' : ($port === 587 ? 'tls' : ''),
+			                'mailtype'     => $this->settings->email_type ? $this->settings->email_type : 'html',
+			                'charset'      => 'utf-8',
+			                'newline'      => "\r\n",
+			                'crlf'         => "\r\n",
+			            );
 			            $this->email->initialize($config);
 			        }
 			        
@@ -179,7 +190,13 @@ class Ion_auth
 					$this->email->to($user->email);
 					$this->email->subject($this->config->item('site_title', 'ion_auth') . ' - ' . $this->lang->line('email_forgotten_password_subject'));
 					$this->email->message($message);
-					@$this->email->send();
+					if ( ! @$this->email->send(FALSE))
+					{
+						// Don't claim the email went out when it didn't
+						log_message('error', 'Forgot password email failed for user ' . $user->id . ': ' . strip_tags($this->email->print_debugger(array('headers'))));
+						$this->set_error('forgot_password_unsuccessful');
+						return FALSE;
+					}
 
 					$this->set_message('forgot_password_successful');
 					return TRUE;

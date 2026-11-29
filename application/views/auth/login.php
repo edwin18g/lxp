@@ -238,6 +238,15 @@
         <p>Please enter your details to sign in.</p>
       </div>
 
+      <?php $login_ok = $this->session->flashdata('message'); $login_err = $this->session->flashdata('error'); ?>
+      <?php if ($login_ok || $login_err): ?>
+        <div role="alert" style="display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5;<?php echo $login_err ? 'background:#fff1f2;border:1px solid #fecdd3;color:#9f1239' : 'background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46'; ?>">
+          <i class="fa <?php echo $login_err ? 'fa-exclamation-circle' : 'fa-check-circle'; ?>" style="margin-top:3px"></i>
+          <span><?php echo htmlspecialchars(trim(strip_tags($login_err ? $login_err : $login_ok))); ?></span>
+        </div>
+      <?php endif; ?>
+      <style>.alert-container { display: none !important; }</style>
+
       <?php echo form_open('auth/login', array('id' => 'form_login')); ?>
       <input type="hidden" name="fb_access_token">
 
