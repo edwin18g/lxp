@@ -405,6 +405,27 @@
                 <?php endforeach; ?>
                 </div>
 
+                <?php if ($key === 'email') { ?>
+                <div class="mail-help">
+                    <div class="mail-help-text">
+                        <strong><i class="material-icons">info_outline</i> Using Gmail</strong>
+                        <ol>
+                            <li>SMTP server <code>smtp.gmail.com</code>, port <code>587</code>.</li>
+                            <li>SMTP username: the full Gmail address, e.g. <code>name@gmail.com</code>. Use the same address as the sender email.</li>
+                            <li>SMTP password: a 16-character <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Google App Password</a> (turn on 2-Step Verification first). The normal Gmail password does not work.</li>
+                        </ol>
+                    </div>
+                    <div class="mail-test">
+                        <p>Save first, then send a test email to check the setup.</p>
+                        <div class="mail-test-row">
+                            <input type="email" id="mail_test_to" class="form-control" value="<?php echo htmlspecialchars(!empty($_SESSION['logged_in']['email']) ? $_SESSION['logged_in']['email'] : ''); ?>" placeholder="Send test to…">
+                            <button type="button" class="btn-settings-save" id="mail_test_btn"><i class="material-icons" style="font-size:18px;vertical-align:middle;margin-right:4px;">send</i>Send test email</button>
+                        </div>
+                        <div id="mail_test_result" class="mail-test-result" hidden></div>
+                    </div>
+                </div>
+                <?php } ?>
+
                 <div class="settings-action-bar">
                     <button type="submit" name="submit" class="btn-settings-save text-capitalize">
                         <i class="material-icons" style="font-size: 18px; vertical-align: middle; margin-right: 4px;">save</i>
@@ -425,3 +446,37 @@
         </div>
     </div>
 </div>
+
+<style>
+.mail-help { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin: 8px 0 18px; }
+.mail-help-text, .mail-test { padding: 16px 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; font-size: 13.5px; color: #334155; }
+.mail-help-text strong { display: flex; align-items: center; gap: 6px; color: #0f172a; }
+.mail-help-text strong i { font-size: 18px; color: #6366f1; }
+.mail-help-text ol { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
+.mail-help code { background: #eef2ff; color: #3730a3; padding: 1px 6px; border-radius: 5px; }
+.mail-test p { margin: 0 0 10px; }
+.mail-test-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.mail-test-row .form-control { flex: 1 1 220px; height: 40px; border: 1px solid #cbd5e1 !important; border-radius: 9px !important; padding: 8px 12px; box-shadow: none !important; }
+.mail-test-result { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+.mail-test-result.is-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.mail-test-result.is-err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+@media (max-width: 991px) { .mail-help { grid-template-columns: 1fr; } }
+</style>
+<script>
+$(function () {
+    $('#mail_test_btn').on('click', function () {
+        var $b = $(this), to = $.trim($('#mail_test_to').val()), $r = $('#mail_test_result');
+        if (!to) { $('#mail_test_to').focus(); return; }
+        $b.prop('disabled', true).css('opacity', .7);
+        $r.prop('hidden', false).removeClass('is-ok is-err').text('Sending… this can take up to 15 seconds.');
+        var data = { to: to }; data[csrf_name] = csrf_token;
+        $.ajax({ url: '<?php echo site_url('admin/settings/test_email'); ?>', type: 'POST', data: data, dataType: 'text', timeout: 60000 })
+            .done(function (txt) {
+                var res; try { res = JSON.parse(txt); } catch (e) { var m = /\{"ok"[\s\S]*\}\s*$/.exec(txt || ''); try { res = JSON.parse(m ? m[0] : ''); } catch (e2) { res = { ok: false, msg: 'Unexpected server response.' }; } }
+                $r.addClass(res.ok ? 'is-ok' : 'is-err').text(res.msg + (res.detail ? '\n\n' + res.detail : ''));
+            })
+            .fail(function (xhr) { $r.addClass('is-err').text('Request failed (HTTP ' + xhr.status + ').'); })
+            .always(function () { $b.prop('disabled', false).css('opacity', ''); });
+    });
+});
+</script>

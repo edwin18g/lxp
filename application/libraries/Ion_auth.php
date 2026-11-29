@@ -161,28 +161,7 @@ class Ion_auth
 					// send email
 			        $this->load->library('email');
 
-			        // in case of smtp
-			        if($this->settings->smtp_server && $this->settings->smtp_username && $this->settings->smtp_password && $this->settings->smtp_port)
-			        {
-			            $port = (int) $this->settings->smtp_port;
-			            // Port 25 is blocked by most hosts and Gmail needs STARTTLS: use 587 instead
-			            if ($port === 25 && stripos($this->settings->smtp_server, 'gmail') !== FALSE)
-			                $port = 587;
-			            $config = array(
-			                'protocol'     => 'smtp',
-			                'smtp_host'    => $this->settings->smtp_server,
-			                'smtp_user'    => $this->settings->smtp_username,
-			                'smtp_pass'    => $this->settings->smtp_password,
-			                'smtp_port'    => $port,
-			                'smtp_timeout' => 15,
-			                'smtp_crypto'  => $port === 465 ? 'ssl' : ($port === 587 ? 'tls' : ''),
-			                'mailtype'     => $this->settings->email_type ? $this->settings->email_type : 'html',
-			                'charset'      => 'utf-8',
-			                'newline'      => "\r\n",
-			                'crlf'         => "\r\n",
-			            );
-			            $this->email->initialize($config);
-			        }
+			        // SMTP settings (Admin → Settings → Email) are applied by MY_Email at send time
 			        
 					$message = $this->load->view($this->config->item('email_templates', 'ion_auth').$this->config->item('email_forgot_password', 'ion_auth'), $data, true);
 					$this->email->clear();
@@ -193,7 +172,7 @@ class Ion_auth
 					if ( ! @$this->email->send(FALSE))
 					{
 						// Don't claim the email went out when it didn't
-						log_message('error', 'Forgot password email failed for user ' . $user->id . ': ' . strip_tags($this->email->print_debugger(array('headers'))));
+						log_message('error', 'Forgot password email failed for user ' . $user->id);
 						$this->set_error('forgot_password_unsuccessful');
 						return FALSE;
 					}

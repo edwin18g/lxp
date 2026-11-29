@@ -173,6 +173,57 @@ class Settings extends Admin_Controller
         $this->load->view($this->template, $content);
     }
 
+
+    /**
+     * Send a test email with the saved SMTP settings (Settings → Email)
+     */
+    public function test_email()
+    {
+        $this->output->set_content_type('application/json');
+        $out = function ($ok, $msg, $detail = '') {
+            echo json_encode(array('ok' => $ok, 'msg' => $msg, 'detail' => $detail));
+            exit;
+        };
+
+        if (!$this->acl->get_method_permission($_SESSION['groups_id'], 'settings', 'p_edit'))
+            $out(FALSE, sprintf(lang('manage_acl_permission_no'), lang('manage_acl_edit')));
+
+        $to = trim((string) $this->input->post('to'));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL))
+            $out(FALSE, 'Enter a valid email address to send the test to.');
+
+        $s = $this->settings;
+        if (empty($s->smtp_server) || empty($s->smtp_username) || empty($s->smtp_password) || empty($s->smtp_port))
+            $out(FALSE, 'SMTP server, port, username and password are required. Fill them in and save first.');
+
+        $this->load->library('email');
+        $this->email->clear(TRUE);
+        $from = !empty($s->sender_email) ? $s->sender_email : $s->smtp_username;
+        $this->email->from($from, !empty($s->sender_name) ? $s->sender_name : $s->site_name);
+        $this->email->to($to);
+        $this->email->subject($s->site_name . ' - test email');
+        $this->email->message('<p>This is a test email from <strong>' . htmlspecialchars($s->site_name) . '</strong>.</p><p>Your email settings work: forgot password emails and notifications will be delivered.</p><p style="color:#64748b;font-size:12px">Sent ' . date('d M Y, g:i A') . ' via ' . htmlspecialchars($s->smtp_server) . '</p>');
+
+        if ($this->email->send())
+            $out(TRUE, 'Test email sent to ' . $to . '. Check the inbox (and the spam folder).');
+
+        // Explain the most common Gmail problems in plain words
+        $err = $this->email->last_error;
+        $hint = 'Sending failed. Check the SMTP server, port, username and password.';
+        if (stripos($err, '535') !== FALSE || stripos($err, 'BadCredentials') !== FALSE || stripos($err, 'Username and Password not accepted') !== FALSE)
+            $hint = 'The SMTP server rejected the username or password. For Gmail, the username must be the full Gmail address and the password must be a 16-character Google App Password (not the normal Gmail password).';
+        elseif (stripos($err, 'Unable to connect') !== FALSE || stripos($err, 'fsockopen') !== FALSE || stripos($err, 'timed out') !== FALSE)
+            $hint = 'Could not connect to the SMTP server. Check the server name and use port 587 (or 465). Port 25 is blocked by most hosts.';
+        elseif (stripos($err, '530') !== FALSE || stripos($err, 'STARTTLS') !== FALSE)
+            $hint = 'The server requires an encrypted connection. Use port 587 (TLS) or 465 (SSL).';
+
+        // Show the server's reply lines, not the message body
+        $lines = array_filter(array_map('trim', preg_split('/\R/', $err)), function ($l) {
+            return $l !== '' && preg_match('/^(\d{3}[ -]|Unable|Failed|The following SMTP|fsockopen|hello:|from:|to:)/i', $l);
+        });
+        $errors = array_values(array_filter($lines, function ($l) { return preg_match('/^[45]\d\d|^(Unable|Failed|fsockopen)/i', $l); }));
+        $out(FALSE, $hint, implode("\n", array_slice($errors ? $errors : array_values($lines), 0, 6)));
+    }
 }
 
 /* Settings controller ends */

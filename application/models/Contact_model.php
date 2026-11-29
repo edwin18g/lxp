@@ -124,7 +124,9 @@ class Contact_model extends CI_Model {
                 try
                 {
                     // send email
-                    $this->email->from($data['email'], $data['name']);
+                    // Send from the site's own address (Gmail rejects or rewrites other senders); replies go to the visitor
+                    $this->email->from(!empty($settings->sender_email) ? $settings->sender_email : $settings->site_email, !empty($settings->sender_name) ? $settings->sender_name : $settings->site_name);
+                    $this->email->reply_to($data['email'], $data['name']);
                     $this->email->to($settings->site_email);
                     $this->email->subject($data['title']);
                     $this->email->message($data['message']);
