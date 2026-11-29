@@ -105,6 +105,17 @@ class Pages_model extends CI_Model {
      * @return array
      * 
     **/
+    /**
+     * delete_pages
+     */
+    public function delete_pages($id = NULL)
+    {
+        if (!$id)
+            return FALSE;
+        $this->db->delete($this->table, array('id' => (int) $id));
+        return $this->db->affected_rows() > 0;
+    }
+
     function get_pages()
     {
         return $this->db->not_like('status', 2)

@@ -32,22 +32,34 @@ class Pages extends Admin_Controller
      */
     function index()
     {
-        /* Initialize assets */
         $this->include_index_plugins();
         $data = $this->includes;
+        $this->load->helper('cms_list');
 
-        // Table Header
-        $data['t_headers'] = array(
-            '#',
-            lang('common_title'),
-            lang('pages_slug'),
-            lang('common_updated'),
-            lang('common_status'),
-            lang('action_action'),
+        $data['list'] = array(
+            'title' => 'Pages',
+            'subtitle' => 'Content pages on your website, such as About Us, Terms and Privacy Policy.',
+            'module' => 'pages',
+            'add_label' => 'New page',
+            'search_placeholder' => 'Search pages by title or URL…',
+            'empty' => 'No pages yet. Click “New page” to create one.',
+            'noun' => 'page',
+            'tabs' => array(
+                array('all', 'All pages', 'article', 'indigo'),
+                array('published', 'Published', 'public', 'green'),
+                array('draft', 'Draft', 'edit_note', 'amber'),
+                array('disabled', 'Hidden', 'visibility_off', 'slate'),
+            ),
+            'columns' => array(
+                array('Page', '', TRUE),
+                array('Updated', 'cl-hide-xs', TRUE),
+                array('Visible on site', '', TRUE),
+                array('', 'text-right', FALSE),
+            ),
+            'order' => array(1, 'desc'),
         );
 
-        // load views
-        $content['content'] = $this->load->view('admin/cms/index', $data, TRUE);
+        $content['content'] = $this->load->view('admin/cms/list', $data, TRUE);
         $this->load->view($this->template, $content);
     }
 
@@ -56,54 +68,77 @@ class Pages extends Admin_Controller
      */
     public function ajax_list()
     {
-        $this->load->library('datatables');
+        $this->load->helper('cms_list');
+        cms_list_output(array(
+            'table' => 'pages',
+            'columns' => array('pages.id', 'pages.title', 'pages.slug', 'pages.status', 'pages.date_updated'),
+            'order_cols' => array('pages.title', 'pages.date_updated', 'pages.status', ''),
+            'search_cols' => array('title', 'slug'),
+            'default_order' => array('pages.date_updated' => 'DESC'),
+            'filters' => array(
+                'all' => NULL,
+                'published' => array('status' => 1),
+                'draft' => array('status' => 2),
+                'disabled' => array('status' => 0),
+            ),
+            'row' => function ($val, $no) {
+                $url = site_url('cms/' . $val->slug);
+                $status = (int) $val->status;
+                return array(
+                    '<div class="cms-title"><a href="' . site_url('admin/pages/form/' . (int) $val->id) . '" class="ul-name">' . cms_e($val->title) . '</a>'
+                        . '<span class="ul-sub">/cms/' . cms_e($val->slug) . '</span></div>',
+                    cms_date($val->date_updated),
+                    cms_switch($val->id, $status === 1, $val->title, 'Published', $status === 2 ? 'Draft' : 'Hidden'),
+                    cms_actions(site_url('admin/pages/form/' . (int) $val->id), $status === 1 ? $url : NULL, array($val->id, $val->title), 'View page'),
+                );
+            },
+        ));
+    }
 
-        $table = 'pages';
-        $columns = array(
-            "$table.id",
-            "$table.title",
-            "$table.slug",
-            "$table.status",
-            "$table.date_updated",
-        );
-        $columns_order = array(
-            "#",
-            "$table.title",
-            "$table.slug",
-            "$table.date_updated",
-            "$table.status",
-        );
-        $columns_search = array(
-            'title',
-            'slug',
-        );
-        $order = array('date_updated' => 'DESC');
-
-        $result = $this->datatables->get_datatables($table, $columns, $columns_order, $columns_search, $order);
-        $data = array();
-        $no = $_POST['start'];
-
-        foreach ($result as $val) {
-            $no++;
-            $row = array();
-            $row[] = $no;
-            $row[] = mb_substr($val->title, 0, 30, 'utf-8');
-            $row[] = mb_substr($val->slug, 0, 30, 'utf-8');
-            $row[] = date('g:i A M j Y ', strtotime($val->date_updated));
-            $row[] = $val->status == 1 ? '<span class="label label-success">' . lang('pages_status_published') . '</span>' : ($val->status == 2 ? '<span class="label label-warning">' . lang('pages_status_draft') . '</span>' : '<span class="label label-default">' . lang('pages_status_disabled') . '</span>');
-            $row[] = action_buttons('pages', $val->id, mb_substr($val->title, 0, 20, 'utf-8'), lang('menu_page'));
-            $data[] = $row;
+    /**
+     * status_update (inline switch: 1 = published, 0 = hidden)
+     */
+    public function status_update()
+    {
+        $this->output->set_content_type('application/json');
+        if (!$this->acl->get_method_permission($_SESSION['groups_id'], 'pages', 'p_edit')) {
+            echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('manage_acl_permission_no'), lang('manage_acl_edit'))));
+            exit;
         }
+        $id = (int) $this->input->post('id');
+        $status = $this->input->post('status') == 1 ? 1 : 0;
+        if (!$id || !$this->pages_model->get_pages_by_id($id)) {
+            echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('alert_not_found'), lang('menu_page'))));
+            exit;
+        }
+        $this->pages_model->save_pages(array('status' => $status), $id);
+        echo json_encode(array('flag' => 1, 'msg' => $status ? 'Page published.' : 'Page hidden from the website.'));
+        exit;
+    }
 
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->datatables->count_all(),
-            "recordsFiltered" => $this->datatables->count_filtered(),
-            "data" => $data,
-        );
-
-        //output to json format
-        echo json_encode($output);
+    /**
+     * delete
+     */
+    public function delete()
+    {
+        $this->output->set_content_type('application/json');
+        if (!$this->acl->get_method_permission($_SESSION['groups_id'], 'pages', 'p_delete')) {
+            echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('manage_acl_permission_no'), lang('manage_acl_delete'))));
+            exit;
+        }
+        $id = (int) $this->input->post('id');
+        $result = $id ? $this->pages_model->get_pages_by_id($id) : NULL;
+        if (empty($result)) {
+            echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('alert_not_found'), lang('menu_page'))));
+            exit;
+        }
+        if ($this->pages_model->delete_pages($id)) {
+            if (!empty($result->image))
+                $this->file_uploads->remove_file('./upload/pages/images/', $result->image);
+            echo json_encode(array('flag' => 1, 'msg' => 'Page deleted.'));
+            exit;
+        }
+        echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('alert_delete_fail'), lang('menu_page'))));
         exit;
     }
 
@@ -116,8 +151,7 @@ class Pages extends Admin_Controller
         /* Initialize assets */
         $this->add_plugin_theme(array(
             "tinymce/tinymce.min.js",
-        ), 'admin')
-            ->add_js_theme("pages/pages/form_i18n.js", TRUE);
+        ), 'admin');
         $data = $this->includes;
 
         // in case of edit
@@ -220,10 +254,10 @@ class Pages extends Admin_Controller
             $result = $this->pages_model->get_pages_by_id($id);
 
             if (empty($result)) {
-                $this->session->set_flashdata('message', sprintf(lang('alert_not_found'), lang('menu_page')));
+                $cms_msg = sprintf(lang('alert_not_found'), lang('menu_page'));
                 echo json_encode(array(
                     'flag' => 0,
-                    'msg' => $this->session->flashdata('message'),
+                    'msg' => (isset($cms_msg) ? $cms_msg : ''),
                     'type' => 'fail',
                 ));
                 exit;
@@ -237,7 +271,7 @@ class Pages extends Admin_Controller
 
         /* Validate form input */
         $this->form_validation
-            ->set_rules('title', lang('common_title'), 'trim|required|max_length[256]|alpha_dash_spaces')
+            ->set_rules('title', lang('common_title'), 'trim|required|max_length[256]')
             ->set_rules('content', lang('pages_content'), 'trim')
             ->set_rules('meta_title', lang('common_meta_title'), 'trim')
             ->set_rules('meta_tags', lang('common_meta_tags'), 'trim')
@@ -248,18 +282,15 @@ class Pages extends Admin_Controller
         if ($id) {
             if (isset($_POST['title']))
                 if ($this->input->post('title') !== $result->title)
-                    $this->form_validation->set_rules('title', lang('common_title'), 'trim|required|max_length[256]|alpha_dash_spaces|is_unique[pages.title]');
+                    $this->form_validation->set_rules('title', lang('common_title'), 'trim|required|max_length[256]|is_unique[pages.title]');
         } else {
             $this->form_validation
-                ->set_rules('title', lang('common_title'), 'trim|required|max_length[256]|alpha_dash_spaces|is_unique[pages.title]');
+                ->set_rules('title', lang('common_title'), 'trim|required|max_length[256]|is_unique[pages.title]');
         }
 
         if (!empty($_FILES['image']['name'])) // if image 
         {
             $file_image = array('folder' => 'pages/images', 'input_file' => 'image');
-            // Remove old image
-            if ($id)
-                $this->file_uploads->remove_file('./upload/' . $file_image['folder'] . '/', $result->image);
             // update course_categories image            
             $filename_image = $this->file_uploads->upload_file($file_image);
             // through image upload error
@@ -292,28 +323,32 @@ class Pages extends Admin_Controller
 
         $flag = $this->pages_model->save_pages($data, $id);
 
+        // Replace the old image only once the new one is saved
+        if ($flag && $id && !empty($data['image']) && !empty($result->image) && $result->image !== $data['image'])
+            $this->file_uploads->remove_file('./upload/pages/images/', $result->image);
+
         if ($flag) {
             if ($id)
-                $this->session->set_flashdata('message', sprintf(lang('alert_update_success'), lang('menu_page')));
+                $cms_msg = sprintf(lang('alert_update_success'), lang('menu_page'));
             else
-                $this->session->set_flashdata('message', sprintf(lang('alert_insert_success'), lang('menu_page')));
+                $cms_msg = sprintf(lang('alert_insert_success'), lang('menu_page'));
 
             echo json_encode(array(
                 'flag' => 1,
-                'msg' => $this->session->flashdata('message'),
+                'msg' => (isset($cms_msg) ? $cms_msg : ''),
                 'type' => 'success',
             ));
             exit;
         }
 
         if ($id)
-            $this->session->set_flashdata('error', sprintf(lang('alert_update_fail'), lang('menu_page')));
+            $cms_msg = sprintf(lang('alert_update_fail'), lang('menu_page'));
         else
-            $this->session->set_flashdata('error', sprintf(lang('alert_insert_fail'), lang('menu_page')));
+            $cms_msg = sprintf(lang('alert_insert_fail'), lang('menu_page'));
 
         echo json_encode(array(
             'flag' => 0,
-            'msg' => $this->session->flashdata('message'),
+            'msg' => $id ? sprintf(lang('alert_update_fail'), lang('menu_page')) : sprintf(lang('alert_insert_fail'), lang('menu_page')),
             'type' => 'fail',
         ));
         exit;

@@ -117,8 +117,8 @@ class File_uploads
 
     private function close_image()
     {
-        imagedestroy($this->handle_img);
-        imagedestroy($this->handle_thumb);
+        PHP_VERSION_ID < 80000 && imagedestroy($this->handle_img); // no-op (and deprecated) since PHP 8
+        PHP_VERSION_ID < 80000 && imagedestroy($this->handle_thumb); // no-op (and deprecated) since PHP 8
     }
 
     private function set_thumb_as_original()
@@ -257,9 +257,9 @@ class File_uploads
         $image($dst_img, $dst_dir, $quality);
 
         if ($dst_img)
-            imagedestroy($dst_img);
+            PHP_VERSION_ID < 80000 && imagedestroy($dst_img); // no-op (and deprecated) since PHP 8
         if ($src_img)
-            imagedestroy($src_img);
+            PHP_VERSION_ID < 80000 && imagedestroy($src_img); // no-op (and deprecated) since PHP 8
     }
 
 

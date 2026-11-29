@@ -30,8 +30,10 @@ class Faqs_model extends CI_Model {
      * @return array
      * 
      **/
-    public function get_faqs()
+    public function get_faqs($active_only = FALSE)
     {
+        if ($active_only)
+            $this->db->where('faqs.status', 1);
         return $this->db->select(array(
                             "$this->table.id",
                             "$this->table.question",

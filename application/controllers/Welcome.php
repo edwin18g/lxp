@@ -103,7 +103,7 @@ class Welcome extends Public_Controller
             }
         }
 
-        $testimonials = $this->testimonials_model->get_testimonials();
+        $testimonials = $this->testimonials_model->get_testimonials(TRUE);
         if (empty($testimonials)) {
             $testimonials = array(
                 (object) array(

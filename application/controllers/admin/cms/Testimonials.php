@@ -31,23 +31,34 @@ class Testimonials extends Admin_Controller
      */
     function index()
     {
-        /* Initialize assets */
         $this->include_index_plugins();
         $data = $this->includes;
+        $this->load->helper('cms_list');
 
-        // Table Header
-        $data['t_headers'] = array(
-            '#',
-            lang('testimonials_name'),
-            lang('testimonials_type'),
-            lang('testimonials_feedback'),
-            lang('common_updated'),
-            lang('common_status'),
-            lang('action_action'),
+        $data['list'] = array(
+            'title' => 'Testimonials',
+            'subtitle' => 'What learners and clients say about you, shown on the homepage.',
+            'module' => 'testimonials',
+            'add_label' => 'New testimonial',
+            'search_placeholder' => 'Search by name, type or feedback…',
+            'empty' => 'No testimonials yet. Click “New testimonial” to add one.',
+            'noun' => 'testimonial',
+            'tabs' => array(
+                array('all', 'All testimonials', 'rate_review', 'indigo'),
+                array('active', 'Active', 'check_circle', 'green'),
+                array('inactive', 'Inactive', 'pause_circle_outline', 'slate'),
+            ),
+            'columns' => array(
+                array('Person', '', TRUE),
+                array('Feedback', 'cl-hide-sm', TRUE),
+                array('Updated', 'cl-hide-xs', TRUE),
+                array('Status', '', TRUE),
+                array('', 'text-right', FALSE),
+            ),
+            'order' => array(2, 'desc'),
         );
 
-        // load views
-        $content['content'] = $this->load->view('admin/cms/index', $data, TRUE);
+        $content['content'] = $this->load->view('admin/cms/list', $data, TRUE);
         $this->load->view($this->template, $content);
     }
 
@@ -56,58 +67,32 @@ class Testimonials extends Admin_Controller
      */
     public function ajax_list()
     {
-        $this->load->library('datatables');
-
-        $table = 'testimonials';
-        $columns = array(
-            "$table.id",
-            "$table.t_name",
-            "$table.t_type",
-            "$table.t_feedback",
-            "$table.status",
-            "$table.date_updated",
-        );
-        $columns_order = array(
-            "#",
-            "$table.t_name",
-            "$table.t_type",
-            "$table.t_feedback",
-            "$table.date_updated",
-            "$table.status",
-        );
-        $columns_search = array(
-            't_name',
-            't_type',
-        );
-        $order = array('id' => 'DESC');
-
-        $result = $this->datatables->get_datatables($table, $columns, $columns_order, $columns_search, $order);
-        $data = array();
-        $no = $_POST['start'];
-
-        foreach ($result as $val) {
-            $no++;
-            $row = array();
-            $row[] = $no;
-            $row[] = $val->t_name;
-            $row[] = $val->t_type;
-            $row[] = mb_substr($val->t_feedback, 0, 30, 'utf-8');
-            $row[] = date('g:iA j/m/y ', strtotime($val->date_updated));
-            $row[] = status_switch($val->status, $val->id);
-            $row[] = action_buttons('testimonials', $val->id, mb_substr($val->t_name, 0, 20, 'utf-8'), lang('menu_testimonial'));
-            $data[] = $row;
-        }
-
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->datatables->count_all(),
-            "recordsFiltered" => $this->datatables->count_filtered(),
-            "data" => $data,
-        );
-
-        //output to json format
-        echo json_encode($output);
-        exit;
+        $this->load->helper('cms_list');
+        cms_list_output(array(
+            'table' => 'testimonials',
+            'columns' => array('testimonials.id', 'testimonials.t_name', 'testimonials.t_type', 'testimonials.t_feedback', 'testimonials.image', 'testimonials.status', 'testimonials.date_updated'),
+            'order_cols' => array('testimonials.t_name', 'testimonials.t_feedback', 'testimonials.date_updated', 'testimonials.status', ''),
+            'search_cols' => array('t_name', 't_type', 't_feedback'),
+            'default_order' => array('testimonials.date_updated' => 'DESC'),
+            'filters' => array(
+                'all' => NULL,
+                'active' => array('status' => 1),
+                'inactive' => array('status !=' => 1),
+            ),
+            'row' => function ($val, $no) {
+                $initials = strtoupper(mb_substr(trim($val->t_name), 0, 1, 'UTF-8'));
+                $avatar = '<span class="ul-avatar">' . cms_e($initials)
+                    . ($val->image ? '<img src="' . cms_e(base_url('upload/testimonials/images/' . $val->image)) . '" alt="" loading="lazy" onerror="this.remove()">' : '') . '</span>';
+                return array(
+                    '<a href="' . site_url('admin/testimonials/form/' . (int) $val->id) . '" class="cms-item">' . $avatar
+                        . '<span class="ul-user-text"><span class="ul-name">' . cms_e($val->t_name) . '</span><span class="ul-sub">' . cms_e($val->t_type) . '</span></span></a>',
+                    '<span class="cms-excerpt" title="' . cms_e($val->t_feedback) . '">' . cms_e($val->t_feedback) . '</span>',
+                    cms_date($val->date_updated),
+                    cms_switch($val->id, (int) $val->status === 1, $val->t_name),
+                    cms_actions(site_url('admin/testimonials/form/' . (int) $val->id), NULL, array($val->id, $val->t_name)),
+                );
+            },
+        ));
     }
 
 
@@ -117,7 +102,6 @@ class Testimonials extends Admin_Controller
     public function form($id = NULL)
     {
         /* Initialize assets */
-        $this->add_js_theme("pages/testimonials/form_i18n.js", TRUE);
         $data = $this->includes;
 
         $id = (int) $id;
@@ -198,10 +182,10 @@ class Testimonials extends Admin_Controller
             $result = $this->testimonials_model->get_testimonials_by_id($id);
 
             if (empty($result)) {
-                $this->session->set_flashdata('message', sprintf(lang('alert_not_found'), lang('menu_testimonial')));
+                $cms_msg = sprintf(lang('alert_not_found'), lang('menu_testimonial'));
                 echo json_encode(array(
                     'flag' => 0,
-                    'msg' => $this->session->flashdata('message'),
+                    'msg' => (isset($cms_msg) ? $cms_msg : ''),
                     'type' => 'fail',
                 ));
                 exit;
@@ -215,17 +199,14 @@ class Testimonials extends Admin_Controller
 
         /* Validate form input */
         $this->form_validation
-            ->set_rules('t_name', lang('testimonials_name'), 'trim|required|min_length[2]|max_length[128]|alpha_dash_spaces')
-            ->set_rules('t_type', lang('testimonials_type'), 'trim|required|min_length[2]|max_length[64]|alpha_dash_spaces')
-            ->set_rules('t_feedback', lang('testimonials_feedback'), 'trim|required|min_length[2]|max_length[1000]')
+            ->set_rules('t_name', lang('testimonials_name'), 'trim|required|min_length[2]|max_length[128]')
+            ->set_rules('t_type', lang('testimonials_type'), 'trim|required|min_length[2]|max_length[64]')
+            ->set_rules('t_feedback', lang('testimonials_feedback'), 'trim|required|min_length[2]|max_length[256]')
             ->set_rules('status', lang('common_status'), 'required|in_list[0,1]');
 
         if (!empty($_FILES['image']['name'])) // if image 
         {
             $file_image = array('folder' => 'testimonials/images', 'input_file' => 'image');
-            // Remove old image
-            if ($id)
-                $this->file_uploads->remove_file('./upload/' . $file_image['folder'] . '/', $result->image);
             // update testimonials image            
             $filename_image = $this->file_uploads->upload_file($file_image);
             // through image upload error
@@ -255,28 +236,32 @@ class Testimonials extends Admin_Controller
 
         $flag = $this->testimonials_model->save_testimonials($data, $id);
 
+        // Replace the old image only once the new one is saved
+        if ($flag && $id && !empty($data['image']) && !empty($result->image) && $result->image !== $data['image'])
+            $this->file_uploads->remove_file('./upload/testimonials/images/', $result->image);
+
         if ($flag) {
             if ($id)
-                $this->session->set_flashdata('message', sprintf(lang('alert_update_success'), lang('menu_testimonial')));
+                $cms_msg = sprintf(lang('alert_update_success'), lang('menu_testimonial'));
             else
-                $this->session->set_flashdata('message', sprintf(lang('alert_insert_success'), lang('menu_testimonial')));
+                $cms_msg = sprintf(lang('alert_insert_success'), lang('menu_testimonial'));
 
             echo json_encode(array(
                 'flag' => 1,
-                'msg' => $this->session->flashdata('message'),
+                'msg' => (isset($cms_msg) ? $cms_msg : ''),
                 'type' => 'success',
             ));
             exit;
         }
 
         if ($id)
-            $this->session->set_flashdata('error', sprintf(lang('alert_update_fail'), lang('menu_testimonial')));
+            $cms_msg = sprintf(lang('alert_update_fail'), lang('menu_testimonial'));
         else
-            $this->session->set_flashdata('error', sprintf(lang('alert_insert_fail'), lang('menu_testimonial')));
+            $cms_msg = sprintf(lang('alert_insert_fail'), lang('menu_testimonial'));
 
         echo json_encode(array(
             'flag' => 0,
-            'msg' => $this->session->flashdata('message'),
+            'msg' => (isset($cms_msg) ? $cms_msg : ''),
             'type' => 'fail',
         ));
         exit;

@@ -28,6 +28,10 @@ class Cms extends Public_Controller
     {
         $result = $this->pages_model->get_pages_by_slug($slug);
 
+        // Missing, hidden or draft pages are not public
+        if (empty($result) || (int) $result->status !== 1)
+            show_404();
+
         if ($result->meta_title)
             $this->meta_title = $result->meta_title;
         if ($result->meta_tags)
@@ -63,7 +67,7 @@ class Cms extends Public_Controller
             ->add_js_theme("pages/pages/index.js");
         $data = $this->includes;
 
-        $data['faqs'] = $this->faqs_model->get_faqs();
+        $data['faqs'] = $this->faqs_model->get_faqs(TRUE);
 
         // load views
         $content['content'] = $this->load->view('faq', $data, TRUE);
@@ -77,6 +81,10 @@ class Cms extends Public_Controller
     {
         $slug = 'about-us';
         $result = $this->pages_model->get_pages_by_slug($slug);
+
+        // Missing, hidden or draft pages are not public
+        if (empty($result) || (int) $result->status !== 1)
+            show_404();
 
         if ($result->meta_title)
             $this->meta_title = $result->meta_title;

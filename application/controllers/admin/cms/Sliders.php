@@ -30,23 +30,33 @@ class Sliders extends Admin_Controller
      */
     function index()
     {
-        /* Initialize assets */
         $this->include_index_plugins();
         $data = $this->includes;
+        $this->load->helper('cms_list');
 
-        // Table Header
-        $data['t_headers'] = array(
-            '#',
-            'Title',
-            'Subtitle',
-            'Order',
-            'Status',
-            'Image',
-            lang('action_action'),
+        $data['list'] = array(
+            'title' => 'Sliders',
+            'subtitle' => 'Banner slides shown at the top of the homepage. Lower order numbers show first.',
+            'module' => 'sliders',
+            'add_label' => 'New slide',
+            'search_placeholder' => 'Search slides by title or subtitle…',
+            'empty' => 'No slides yet. Click “New slide” to add one.',
+            'noun' => 'slide',
+            'tabs' => array(
+                array('all', 'All slides', 'view_carousel', 'indigo'),
+                array('active', 'Active', 'check_circle', 'green'),
+                array('inactive', 'Inactive', 'pause_circle_outline', 'slate'),
+            ),
+            'columns' => array(
+                array('Slide', '', TRUE),
+                array('Order', 'cl-col-num cl-hide-xs', TRUE),
+                array('Status', '', TRUE),
+                array('', 'text-right', FALSE),
+            ),
+            'order' => array(1, 'asc'),
         );
 
-        // load views
-        $content['content'] = $this->load->view('admin/cms/index', $data, TRUE);
+        $content['content'] = $this->load->view('admin/cms/list', $data, TRUE);
         $this->load->view($this->template, $content);
     }
 
@@ -55,58 +65,30 @@ class Sliders extends Admin_Controller
      */
     public function ajax_list()
     {
-        $this->load->library('datatables');
-
-        $table = 'sliders';
-        $columns = array(
-            "$table.id",
-            "$table.title",
-            "$table.subtitle",
-            "$table.order_index",
-            "$table.status",
-            "$table.image",
-        );
-        $columns_order = array(
-            "#",
-            "$table.title",
-            "$table.subtitle",
-            "$table.order_index",
-            "$table.status",
-            "$table.image",
-        );
-        $columns_search = array(
-            'title',
-            'subtitle',
-        );
-        $order = array('order_index' => 'ASC');
-
-        $result = $this->datatables->get_datatables($table, $columns, $columns_order, $columns_search, $order);
-        $data = array();
-        $no = $_POST['start'];
-
-        foreach ($result as $val) {
-            $no++;
-            $row = array();
-            $row[] = $no;
-            $row[] = '<strong>' . $val->title . '</strong>';
-            $row[] = $val->subtitle;
-            $row[] = '<span class="label bg-blue">' . $val->order_index . '</span>';
-            $row[] = status_switch($val->status, $val->id);
-            $row[] = '<a href="' . base_url('upload/sliders/images/' . $val->image) . '" target="_blank"><img src="' . base_url('upload/sliders/images/' . $val->image) . '" class="img-responsive img-thumbnail" width="120" style="max-height: 60px; object-fit: cover;"></a>';
-            $row[] = action_buttons('sliders', $val->id, $val->title, 'Slider');
-            $data[] = $row;
-        }
-
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->datatables->count_all(),
-            "recordsFiltered" => $this->datatables->count_filtered(),
-            "data" => $data,
-        );
-
-        //output to json format
-        echo json_encode($output);
-        exit;
+        $this->load->helper('cms_list');
+        cms_list_output(array(
+            'table' => 'sliders',
+            'columns' => array('sliders.id', 'sliders.title', 'sliders.subtitle', 'sliders.order_index', 'sliders.status', 'sliders.image'),
+            'order_cols' => array('sliders.title', 'sliders.order_index', 'sliders.status', ''),
+            'search_cols' => array('title', 'subtitle'),
+            'default_order' => array('sliders.order_index' => 'ASC'),
+            'filters' => array(
+                'all' => NULL,
+                'active' => array('status' => 1),
+                'inactive' => array('status !=' => 1),
+            ),
+            'row' => function ($val, $no) {
+                $img = $val->image ? base_url('upload/sliders/images/' . $val->image) : base_url('upload/default_course_banner.png');
+                return array(
+                    '<a href="' . site_url('admin/sliders/form/' . (int) $val->id) . '" class="cms-item">'
+                        . '<span class="cms-thumb is-wide"><img src="' . cms_e($img) . '" alt="" loading="lazy" onerror="this.remove()"></span>'
+                        . '<span class="ul-user-text"><span class="ul-name">' . cms_e($val->title) . '</span><span class="ul-sub">' . cms_e($val->subtitle) . '</span></span></a>',
+                    '<span class="cms-order">' . (int) $val->order_index . '</span>',
+                    cms_switch($val->id, (int) $val->status === 1, $val->title),
+                    cms_actions(site_url('admin/sliders/form/' . (int) $val->id), NULL, array($val->id, $val->title)),
+                );
+            },
+        ));
     }
 
 
@@ -116,7 +98,6 @@ class Sliders extends Admin_Controller
     public function form($id = NULL)
     {
         /* Initialize assets */
-        $this->add_js_theme("pages/sliders/form_i18n.js", TRUE);
         $data = $this->includes;
 
         $id = (int) $id;
@@ -220,10 +201,10 @@ class Sliders extends Admin_Controller
             $result = $this->sliders_model->get_slider_by_id($id);
 
             if (empty($result)) {
-                $this->session->set_flashdata('message', sprintf(lang('alert_not_found'), 'Slider'));
+                $cms_msg = sprintf(lang('alert_not_found'), 'Slider');
                 echo json_encode(array(
                     'flag' => 0,
-                    'msg' => $this->session->flashdata('message'),
+                    'msg' => (isset($cms_msg) ? $cms_msg : ''),
                     'type' => 'fail',
                 ));
                 exit;
@@ -246,12 +227,13 @@ class Sliders extends Admin_Controller
             ->set_rules('order_index', 'Order', 'trim|required|numeric')
             ->set_rules('status', lang('common_status'), 'required|in_list[0,1]');
 
+        // A new slide needs an image
+        if (!$id && empty($_FILES['image']['name']))
+            $this->form_validation->set_rules('image', 'Slide image', 'required', array('required' => 'Please choose a slide image.'));
+
         if (!empty($_FILES['image']['name'])) // if image 
         {
             $file_image = array('folder' => 'sliders/images', 'input_file' => 'image');
-            // Remove old image
-            if ($id && !empty($result->image))
-                $this->file_uploads->remove_file('./upload/' . $file_image['folder'] . '/', $result->image);
             // update slider image            
             $filename_image = $this->file_uploads->upload_file($file_image);
             // through image upload error
@@ -283,28 +265,32 @@ class Sliders extends Admin_Controller
 
         $flag = $this->sliders_model->save_slider($data, $id);
 
+        // Replace the old image only once the new one is saved
+        if ($flag && $id && !empty($data['image']) && !empty($result->image) && $result->image !== $data['image'])
+            $this->file_uploads->remove_file('./upload/sliders/images/', $result->image);
+
         if ($flag) {
             if ($id)
-                $this->session->set_flashdata('message', sprintf(lang('alert_update_success'), 'Slider'));
+                $cms_msg = sprintf(lang('alert_update_success'), 'Slider');
             else
-                $this->session->set_flashdata('message', sprintf(lang('alert_insert_success'), 'Slider'));
+                $cms_msg = sprintf(lang('alert_insert_success'), 'Slider');
 
             echo json_encode(array(
                 'flag' => 1,
-                'msg' => $this->session->flashdata('message'),
+                'msg' => (isset($cms_msg) ? $cms_msg : ''),
                 'type' => 'success',
             ));
             exit;
         }
 
         if ($id)
-            $this->session->set_flashdata('error', sprintf(lang('alert_update_fail'), 'Slider'));
+            $cms_msg = sprintf(lang('alert_update_fail'), 'Slider');
         else
-            $this->session->set_flashdata('error', sprintf(lang('alert_insert_fail'), 'Slider'));
+            $cms_msg = sprintf(lang('alert_insert_fail'), 'Slider');
 
         echo json_encode(array(
             'flag' => 0,
-            'msg' => $this->session->flashdata('message'),
+            'msg' => (isset($cms_msg) ? $cms_msg : ''),
             'type' => 'fail',
         ));
         exit;
@@ -393,6 +379,10 @@ class Sliders extends Admin_Controller
      */
     public function delete($id = NULL)
     {
+        if (!$this->acl->get_method_permission($_SESSION['groups_id'], 'sliders', 'p_delete')) {
+            echo json_encode(array('flag' => 0, 'msg' => sprintf(lang('manage_acl_permission_no'), lang('manage_acl_delete'))));
+            exit;
+        }
         /* Validate form input */
         $this->form_validation->set_rules('id', sprintf(lang('alert_id'), 'Slider'), 'required|numeric');
 

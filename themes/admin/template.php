@@ -191,6 +191,13 @@
             array('admin/groups', 'badge', 'Instructors & Roles'),
             array('admin/manageacl', 'admin_panel_settings', 'Permissions'),
           ),
+          'Website'  => array(
+            array('admin/pages', 'article', 'Pages'),
+            array('admin/menus', 'menu_open', 'Menus'),
+            array('admin/sliders', 'view_carousel', 'Sliders'),
+            array('admin/testimonials', 'rate_review', 'Testimonials'),
+            array('admin/faqs', 'help_outline', 'FAQs'),
+          ),
           'General'  => array(
             array('admin/contacts', 'mail_outline', 'Contacts'),
             array('admin/settings', 'settings', 'Settings'),

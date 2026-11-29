@@ -1269,7 +1269,6 @@ $settings = $CI->settings;
                              alt="<?php echo htmlspecialchars($val->title) ?>"
                              loading="lazy">
                         <div class="lp-course-img-overlay"></div>
-                        <div class="lp-course-cat-badge">Professional</div>
                     </div>
                     <div class="lp-course-body">
                         <h4 class="lp-course-title"><?php echo htmlspecialchars($val->title) ?></h4>

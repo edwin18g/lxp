@@ -368,6 +368,7 @@ if (
             gap: 56px;
             margin-bottom: 56px;
         }
+        .footer-grid.has-menu { grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; }
 
         .footer-brand img {
             height: 34px; width: auto;
@@ -513,7 +514,7 @@ if (
             .header-search { display: none; }
             .header-right { order: 2; gap: 8px; }
             .mobile-toggle { display: flex; order: 3; align-items: center; justify-content: center; width: 40px; height: 38px; }
-            .footer-grid { grid-template-columns: 1fr; gap: 36px; }
+            .footer-grid, .footer-grid.has-menu { grid-template-columns: 1fr; gap: 36px; }
             .footer-bottom { flex-direction: column; text-align: center; }
 
             /* Mobile dropdown menu */
@@ -699,7 +700,24 @@ if (
     <?php if (!isset($hide_header)): ?>
         <footer id="footer" class="footer-modern">
             <div class="container">
-                <div class="footer-grid">
+                <?php
+                // Website menu managed in Admin → Website → Menus (shown as a footer column)
+                $site_menu = $this->db->select('title, content')->get_where('menus', array('id' => 1))->row();
+                $site_menu_items = array();
+                if ($site_menu && $site_menu->content) {
+                    foreach ((array) json_decode($site_menu->content, TRUE) as $mi) {
+                        if (empty($mi['label']) || !isset($mi['value'])) continue;
+                        $mv = trim((string) $mi['value']);
+                        if (isset($mi['type']) && $mi['type'] === 'page') {
+                            $mu = site_url('cms/' . $mv);
+                        } else {
+                            $mu = preg_match('#^(https?:)?//|^mailto:|^tel:|^\##i', $mv) ? $mv : site_url(ltrim($mv, '/'));
+                        }
+                        $site_menu_items[] = array('label' => $mi['label'], 'url' => $mu, 'ext' => (bool) preg_match('#^(https?:)?//#i', $mv) && strpos($mv, base_url()) !== 0);
+                    }
+                }
+                ?>
+                <div class="footer-grid<?php echo $site_menu_items ? ' has-menu' : ''; ?>">
                     <!-- Brand Column -->
                     <div class="footer-brand">
                         <img src="<?php echo base_url('/upload/institute/logo.png') ?>" alt="<?php echo $this->settings->site_name; ?>">
@@ -731,6 +749,17 @@ if (
                             <li><a href="<?php echo site_url('auth/register'); ?>"><i class="fa fa-chevron-right" style="font-size:10px;"></i> Get Started Free</a></li>
                         </ul>
                     </div>
+
+                    <?php if ($site_menu_items): ?>
+                    <div class="footer-links">
+                        <h6><?php echo htmlspecialchars(ucwords($site_menu->title)); ?></h6>
+                        <ul>
+                            <?php foreach ($site_menu_items as $mi): ?>
+                            <li><a href="<?php echo htmlspecialchars($mi['url']); ?>"<?php echo $mi['ext'] ? ' target="_blank" rel="noopener"' : ''; ?>><i class="fa fa-chevron-right" style="font-size:10px;"></i> <?php echo htmlspecialchars($mi['label']); ?></a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <?php endif; ?>
 
                     <!-- Social -->
                     <div class="footer-social">

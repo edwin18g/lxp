@@ -30,8 +30,10 @@ class Testimonials_model extends CI_Model {
      * @return array
      * 
      **/
-    public function get_testimonials()
+    public function get_testimonials($active_only = FALSE)
     {
+        if ($active_only)
+            $this->db->where('testimonials.status', 1);
         return $this->db->select(array(
                             "$this->table.id",
                             "$this->table.t_name",

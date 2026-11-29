@@ -1,143 +1,82 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
-
-<div class="row clearfix">
-    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-        <div class="card">
-            <div class="header">
-                <!-- Page Heading -->
-                <h2 class="text-uppercase p-l-1-em" style="font-weight: 700; color: #1e293b;">
-                    <?php echo !empty($id) ? lang('action_edit') : lang('action_create'); ?> Slider
-                </h2>
-
-                <!-- Back Button -->
-                <a href="<?php echo site_url($this->uri->segment(1) . '/' . $this->uri->segment(2)) ?>"
-                    class="btn btn-default btn-circle waves-effect waves-circle waves-float"
-                    style="position: absolute; right: 20px; top: 15px;">
-                    <i class="material-icons">close</i>
-                </a>
-            </div>
-            <div class="body p-t-40">
-                <?php echo form_open_multipart(site_url($this->uri->segment(1) . '/' . $this->uri->segment(2) . '/save'), array('class' => 'form-horizontal', 'id' => 'form-create', 'role' => "form")); ?>
-
-                <?php if (!empty($id)): ?> <!-- in case of update -->
-                    <input type="hidden" name="id" value="<?php echo $id; ?>">
-                <?php endif; ?>
-
-                <div class="row clearfix">
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="title" style="color: #475569; font-weight: 600;">Title <span
-                                class="text-danger">*</span></label>
-                    </div>
-                    <div class="col-lg-10 col-md-10 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($title); ?>
-                            </div>
-                            <small class="text-muted">Main headline for the slider.</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row clearfix">
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="subtitle" style="color: #475569; font-weight: 600;">Subtitle <span
-                                class="text-danger">*</span></label>
-                    </div>
-                    <div class="col-lg-10 col-md-10 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($subtitle); ?>
-                            </div>
-                            <small class="text-muted">Secondary text displayed below the title.</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row clearfix">
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="button_text" style="color: #475569; font-weight: 600;">Button Text</label>
-                    </div>
-                    <div class="col-lg-4 col-md-4 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($button_text); ?>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="button_link" style="color: #475569; font-weight: 600;">Button Link</label>
-                    </div>
-                    <div class="col-lg-4 col-md-4 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($button_link); ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row clearfix">
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="order_index" style="color: #475569; font-weight: 600;">Display Order</label>
-                    </div>
-                    <div class="col-lg-4 col-md-4 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($order_index); ?>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="status" style="color: #475569; font-weight: 600;">Status</label>
-                    </div>
-                    <div class="col-lg-4 col-md-4 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_dropdown($status['name'], $status['options'], $status['selected'], $status['attr']); ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row clearfix">
-                    <div class="col-lg-2 col-md-2 col-sm-4 col-xs-12 form-control-label">
-                        <label for="image" style="color: #475569; font-weight: 600;">
-                            Slider Image <span class="text-danger">*</span>
-                        </label>
-                    </div>
-                    <div class="col-lg-10 col-md-10 col-sm-8 col-xs-12">
-                        <div class="form-group">
-                            <div class="form-line">
-                                <?php echo form_input($image); ?>
-                            </div>
-                            <small class="text-muted">Recommended size: 1920x600px or similar aspect ratio.</small>
-                            <?php if (!empty($c_image)): ?>
-                                <div class="m-t-20">
-                                    <p style="font-weight: 600; color: #64748b;">Current Image:</p>
-                                    <img src="<?php echo base_url('upload/sliders/images/' . $c_image); ?>"
-                                        class="img-responsive img-thumbnail shadow-sm"
-                                        style="max-width: 400px; border-radius: 8px;">
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row clearfix m-t-30">
-                    <div class="col-lg-offset-2 col-md-offset-2 col-sm-offset-4 col-xs-12">
-                        <button type="submit" class="btn bg-indigo btn-lg waves-effect shadow">
-                            <i class="material-icons">save</i>
-                            <span><?php echo lang('action_save'); ?> SLIDER</span>
-                        </button>
-                        <a href="<?php echo site_url($this->uri->segment(1) . '/' . $this->uri->segment(2)); ?>"
-                            class="btn btn-default btn-lg waves-effect m-l-10">
-                            <?php echo lang('action_cancel'); ?>
-                        </a>
-                    </div>
-                </div>
-
-                <?php echo form_close(); ?>
-            </div>
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+$list_url = site_url('admin/sliders');
+$is_edit = !empty($id);
+$status_sel = $is_edit ? $status['selected'] : 1;
+$img_src = !empty($c_image) ? base_url('upload/sliders/images/' . $c_image) : '';
+?>
+<div class="cl-page cf-page">
+    <div class="cf-head">
+        <a href="<?php echo $list_url; ?>" class="cl-btn cl-btn-icon" title="Back to sliders"><i class="material-icons">arrow_back</i></a>
+        <div class="cf-head-text">
+            <h1><?php echo $is_edit ? 'Edit slide' : 'New slide'; ?></h1>
+            <p>Homepage banner: a large image with a headline, short text and an optional button.</p>
+        </div>
+        <div class="cf-head-actions">
+            <button type="submit" form="form-create" class="cl-btn cl-btn-primary" data-cms-save><i class="material-icons">save</i><span>Save slide</span></button>
         </div>
     </div>
+
+    <?php echo form_open_multipart(site_url('admin/sliders/save'), array('id' => 'form-create', 'class' => 'cf-grid', 'novalidate' => 'novalidate')); ?>
+        <?php if ($is_edit) { ?><input type="hidden" name="id" value="<?php echo (int) $id; ?>"><?php } ?>
+
+        <div class="cf-main">
+            <div class="cf-alert" id="cms-form-error" hidden>
+                <i class="material-icons">error_outline</i><div class="cf-alert-body"></div>
+            </div>
+
+            <div class="cf-card">
+                <div class="cf-card-title"><i class="material-icons">image</i> Slide image <span class="cf-req">*</span></div>
+                <div class="cf-field">
+                    <label class="cf-image is-wide<?php echo $img_src ? ' has-image' : ''; ?>">
+                        <img id="c_image" src="<?php echo $img_src; ?>" alt="" onerror="this.removeAttribute('src');this.closest('.cf-image').classList.remove('has-image')">
+                        <span class="cf-image-empty"><i class="material-icons">add_photo_alternate</i>Choose a wide image</span>
+                        <span class="cf-image-name"><?php echo $img_src ? 'Click to replace' : ''; ?></span>
+                        <input type="file" name="image" id="image" accept="image/*" data-preview="#c_image">
+                    </label>
+                    <div class="cf-help">Recommended 1920 × 600 px (JPG or PNG). Text is placed over the image, so darker images read best.</div>
+                </div>
+            </div>
+
+            <div class="cf-card">
+                <div class="cf-card-title"><i class="material-icons">title</i> Text</div>
+                <div class="cf-field">
+                    <label for="title">Headline <span class="cf-req">*</span></label>
+                    <?php echo form_input(array_merge($title, array('placeholder' => 'e.g. Become a Big Data engineer'))); ?>
+                </div>
+                <div class="cf-field">
+                    <label for="subtitle">Subtitle <span class="cf-req">*</span></label>
+                    <?php echo form_input(array_merge($subtitle, array('placeholder' => 'One short sentence under the headline'))); ?>
+                </div>
+                <div class="cf-row">
+                    <div class="cf-field">
+                        <label for="button_text">Button text</label>
+                        <?php echo form_input(array_merge($button_text, array('placeholder' => 'e.g. Explore courses'))); ?>
+                    </div>
+                    <div class="cf-field">
+                        <label for="button_link">Button link</label>
+                        <?php echo form_input(array_merge($button_link, array('placeholder' => 'https://… or /courses'))); ?>
+                    </div>
+                </div>
+                <div class="cf-help">Leave the button text empty to hide the button.</div>
+            </div>
+        </div>
+
+        <aside class="cf-side">
+            <div class="cf-card">
+                <div class="cf-card-title"><i class="material-icons">tune</i> Publish</div>
+                <div class="cf-field">
+                    <label for="status">Status</label>
+                    <?php echo form_dropdown('status', $status['options'], $status_sel, 'id="status" class="form-control ms"'); ?>
+                </div>
+                <div class="cf-field">
+                    <label for="order_index">Display order</label>
+                    <?php echo form_input(array_merge($order_index, array('type' => 'number', 'min' => 0, 'step' => 1, 'value' => (isset($order_index['value']) && $order_index['value'] !== '' ? $order_index['value'] : 0)))); ?>
+                    <div class="cf-help">Lower numbers show first.</div>
+                </div>
+                <button type="submit" class="cl-btn cl-btn-primary cf-block" data-cms-save><i class="material-icons">save</i><span>Save slide</span></button>
+            </div>
+        </aside>
+    <?php echo form_close(); ?>
 </div>
+
+<?php $this->load->view('admin/cms/_form_script', array('back_url' => $list_url)); ?>
