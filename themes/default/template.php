@@ -1007,12 +1007,12 @@ if (
 </script>
 
 <?php
-// Floating "Useful URLs" button → /cms/urls (shown once that page is published in Admin → Website → Pages)
+// Floating "Useful Links" button → /cms/urls (shown once that page is published in Admin → Website → Pages)
 if (!isset($hide_header) && uri_string() !== 'cms/urls') {
     $urls_page = $this->db->select('id')->get_where('pages', array('slug' => 'urls', 'status' => 1))->row();
     if ($urls_page): ?>
-    <a href="<?php echo site_url('cms/urls'); ?>" class="fab-urls" title="Useful URLs" aria-label="Useful URLs">
-        <i class="fa fa-link" aria-hidden="true"></i><span>Useful URLs</span>
+    <a href="<?php echo site_url('cms/urls'); ?>" class="fab-urls" target="_blank" rel="noopener" title="Useful links (opens in a new tab)" aria-label="Useful links (opens in a new tab)">
+        <i class="fa fa-link" aria-hidden="true"></i><span>Useful Links</span>
     </a>
     <style>
         .fab-urls { position: fixed; right: 24px; bottom: 24px; z-index: 900; display: inline-flex; align-items: center; gap: 9px; height: 50px; padding: 0 22px 0 18px; border-radius: 999px; background: linear-gradient(135deg, #4F46E5, #7C3AED); color: #fff !important; font-family: 'Inter', system-ui, sans-serif; font-size: 14.5px; font-weight: 600; text-decoration: none !important; box-shadow: 0 10px 28px rgba(79, 70, 229, 0.35); transition: transform .2s ease, box-shadow .2s ease; }
